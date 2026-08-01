@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Geekgineer/YOLOs-CPP/main/data/cover.png" alt="ros2_yolos_cpp" width="100%"/>
+  <img src="https://raw.githubusercontent.com/Geekgineer/YOLOs-CPP/main/data/cover.png" alt="ros2_yolos_cpp_trt" width="100%"/>
 </p>
 
 <h1 align="center">ROS 2 YOLOs-CPP</h1>
@@ -10,16 +10,16 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Geekgineer/ros2_yolos_cpp/actions"><img src="https://img.shields.io/github/actions/workflow/status/Geekgineer/ros2_yolos_cpp/ci.yml?style=flat-square&label=CI" alt="CI"/></a>
-  <a href="https://github.com/Geekgineer/ros2_yolos_cpp/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-ef4444?style=flat-square" alt="License"/></a>
-  <a href="https://index.ros.org/p/ros2_yolos_cpp/"><img src="https://img.shields.io/badge/ros-humble%20|%20jazzy-blue?style=flat-square&logo=ros" alt="ROS 2 Versions"/></a>
+  <a href="https://github.com/Geekgineer/ros2_yolos_cpp_trt/actions"><img src="https://img.shields.io/github/actions/workflow/status/Geekgineer/ros2_yolos_cpp_trt/ci.yml?style=flat-square&label=CI" alt="CI"/></a>
+  <a href="https://github.com/Geekgineer/ros2_yolos_cpp_trt/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-ef4444?style=flat-square" alt="License"/></a>
+  <a href="https://index.ros.org/p/ros2_yolos_cpp_trt/"><img src="https://img.shields.io/badge/ros-humble%20|%20jazzy-blue?style=flat-square&logo=ros" alt="ROS 2 Versions"/></a>
 </p>
 
 ---
 
 ## 🚀 Overview
 
-**ros2_yolos_cpp** brings the blazing speed and unified API of [YOLOs-CPP](https://github.com/Geekgineer/YOLOs-CPP) to the robot operating system. It provides composable, lifecycle-managed nodes for the entire YOLO family (v5, v8, v11, v26, etc.).
+**ros2_yolos_cpp_trt** brings the blazing speed and unified API of [YOLOs-CPP](https://github.com/Geekgineer/YOLOs-CPP) to the robot operating system. It provides composable, lifecycle-managed nodes for the entire YOLO family (v5, v8, v11, v26, etc.).
 
 ---
 
@@ -61,7 +61,7 @@
 ### Prerequisites
 - **ROS 2**: Humble or Jazzy
 - **OpenCV**: 4.5+
-- **ONNX Runtime**: 1.16+ (Auto-downloaded during build)
+- **TensorRT 10.x (system install, JetPack on Jetson)
 
 ### Build from Source
 ```bash
@@ -69,14 +69,14 @@
 mkdir -p ~/ros2_ws/src && cd ~/ros2_ws/src
 
 # Clone package
-git clone https://github.com/Geekgineer/ros2_yolos_cpp.git
+git clone https://github.com/Geekgineer/ros2_yolos_cpp_trt.git
 
 # Install dependencies
 cd ~/ros2_ws
 rosdep update && rosdep install --from-paths src --ignore-src -y
 
 # Build (Release mode recommended for performance)
-colcon build --packages-select ros2_yolos_cpp --cmake-args -DCMAKE_BUILD_TYPE=Release
+colcon build --packages-select ros2_yolos_cpp_trt --cmake-args -DCMAKE_BUILD_TYPE=Release
 source install/setup.bash
 ```
 
@@ -84,16 +84,16 @@ source install/setup.bash
 
 ## 🛠️ Usage
 
-This package provides a launch file for each task. You **must** provide paths to your ONNX model and (optionally) labels file.
+This package provides a launch file for each task. You **must** provide paths to your TensorRT engine and (optionally) labels file.
 
 ### 1. Object Detection
 Publishes `vision_msgs/Detection2DArray` with bounding boxes and class IDs.
 
 ```bash
-ros2 launch ros2_yolos_cpp detector.launch.py \
-    model_path:=/path/to/yolo11n.onnx \
+ros2 launch ros2_yolos_cpp_trt detector.launch.py \
+    model_path:=/path/to/yolo11n.engine \
     labels_path:=/path/to/coco.names \
-    use_gpu:=true \
+    dla_core:=0 \
     image_topic:=/camera/image_raw
 ```
 
@@ -101,8 +101,8 @@ ros2 launch ros2_yolos_cpp detector.launch.py \
 Publishes `vision_msgs/Detection2DArray` and a synchronized mask image.
 
 ```bash
-ros2 launch ros2_yolos_cpp segmentor.launch.py \
-    model_path:=/path/to/yolo11n-seg.onnx \
+ros2 launch ros2_yolos_cpp_trt segmentor.launch.py \
+    model_path:=/path/to/yolo11n-seg.engine \
     labels_path:=/path/to/coco.names \
     image_topic:=/camera/image_raw
 ```
@@ -111,17 +111,17 @@ ros2 launch ros2_yolos_cpp segmentor.launch.py \
 Publishes `vision_msgs/Detection2DArray` with keypoints.
 
 ```bash
-ros2 launch ros2_yolos_cpp pose.launch.py \
-    model_path:=/path/to/yolo11n-pose.onnx \
+ros2 launch ros2_yolos_cpp_trt pose.launch.py \
+    model_path:=/path/to/yolo11n-pose.engine \
     image_topic:=/camera/image_raw
 ```
 
 ### 4. Oriented Bounding Boxes (OBB)
-Publishes custom `ros2_yolos_cpp/OBBDetection2DArray` with rotated bounding boxes.
+Publishes custom `ros2_yolos_cpp_trt/OBBDetection2DArray` with rotated bounding boxes.
 
 ```bash
-ros2 launch ros2_yolos_cpp obb.launch.py \
-    model_path:=/path/to/yolo11n-obb.onnx \
+ros2 launch ros2_yolos_cpp_trt obb.launch.py \
+    model_path:=/path/to/yolo11n-obb.engine \
     labels_path:=/path/to/dota.names \
     image_topic:=/camera/image_raw
 ```
@@ -130,8 +130,8 @@ ros2 launch ros2_yolos_cpp obb.launch.py \
 Publishes `vision_msgs/Classification`.
 
 ```bash
-ros2 launch ros2_yolos_cpp classifier.launch.py \
-    model_path:=/path/to/yolo11n-cls.onnx \
+ros2 launch ros2_yolos_cpp_trt classifier.launch.py \
+    model_path:=/path/to/yolo11n-cls.engine \
     labels_path:=/path/to/imagenet.names \
     image_topic:=/camera/image_raw
 ```
@@ -166,9 +166,9 @@ Nodes can be configured via launch arguments or a YAML parameter file. See `conf
 
 | Parameter | Type | Default | Description |
 |-----------|------|---------|-------------|
-| `model_path` | string | **Required** | Absolute path to `.onnx` model file. |
+| `model_path` | string | **Required** | Absolute path to `.engine` model file. |
 | `labels_path` | string | "" | Path to text file with class names (one per line). |
-| `use_gpu` | bool | `false` | Enable CUDA acceleration (requires GPU build). |
+| `dla_core` | int | `0` | DLA core index (-1 = GPU, 0/1 = DLA on Jetson). |
 | `conf_threshold` | double | `0.4` | Minimum confidence score to output detection. |
 | `nms_threshold` | double | `0.45` | IoU threshold for Non-Maximum Suppression. |
 | `image_topic` | string | `/camera/image_raw` | Topic to subscribe for input images. |
@@ -192,13 +192,13 @@ Run the stack without installing dependencies locally.
 
 ```bash
 # Build Docker image
-docker build -t ros2_yolos_cpp .
+docker build -t ros2_yolos_cpp_trt .
 
 # Run with GPU support
 docker run --gpus all -it --rm \
     -v /path/to/models:/models \
-    ros2_yolos_cpp \
-    ros2 launch ros2_yolos_cpp detector.launch.py model_path:=/models/yolov8n.onnx
+    ros2_yolos_cpp_trt \
+    ros2 launch ros2_yolos_cpp_trt detector.launch.py model_path:=/models/yolov8n.engine
 ```
 
 ---

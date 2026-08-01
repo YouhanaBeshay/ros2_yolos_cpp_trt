@@ -1,11 +1,11 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#include "ros2_yolos_cpp/adapters/obb_adapter.hpp"
+#include "ros2_yolos_cpp_trt/adapters/obb_adapter.hpp"
 #include "yolos/yolos.hpp"
 #include <iostream>
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
 class OBBAdapter::Impl {
 public:
@@ -24,7 +24,7 @@ bool OBBAdapter::initialize(const YolosConfig& config) {
     impl_->detector = std::make_unique<yolos::obb::YOLOOBBDetector>(
       config.model_path,
       config.labels_path,
-      config.use_gpu
+      config.dla_core
     );
     impl_->class_names = impl_->detector->getClassNames();
     impl_->initialized = true;
@@ -112,4 +112,4 @@ std::unique_ptr<IOBBAdapter> createOBBAdapter() {
   return std::make_unique<OBBAdapter>();
 }
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt

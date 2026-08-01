@@ -1,10 +1,8 @@
 name: CI/CD Pipeline
 
+# DISABLED: this package now requires CUDA + TensorRT (Jetson target).
+# CI runners must provide a CUDA toolkit and TensorRT installation to build.
 on:
-  push:
-    branches: ["main", "dev"]
-  pull_request:
-    branches: ["main", "dev"]
   workflow_dispatch:
 
 permissions:
@@ -63,13 +61,13 @@ jobs:
       - name: Create workspace
         run: |
           mkdir -p /ros2_ws/src
-          ln -s ${GITHUB_WORKSPACE} /ros2_ws/src/ros2_yolos_cpp
+          ln -s ${GITHUB_WORKSPACE} /ros2_ws/src/ros2_yolos_cpp_trt
 
       - name: Build
         working-directory: /ros2_ws
         run: |
           source /opt/ros/${{ matrix.ros_distro }}/setup.bash
-          colcon build --packages-select ros2_yolos_cpp --cmake-args \
+          colcon build --packages-select ros2_yolos_cpp_trt --cmake-args \
             -DCMAKE_BUILD_TYPE=Release
 
       - name: Run Unit Tests
@@ -78,7 +76,7 @@ jobs:
           source /opt/ros/${{ matrix.ros_distro }}/setup.bash
           source install/setup.bash
           # Run unit tests (converters, etc.)
-          colcon test --packages-select ros2_yolos_cpp \
+          colcon test --packages-select ros2_yolos_cpp_trt \
             --ctest-args -R "test_detection_converter" \
             --return-code-on-test-failure \
             --event-handlers console_direct+
@@ -188,10 +186,10 @@ jobs:
       - name: Create workspace and build
         run: |
           mkdir -p /ros2_ws/src
-          ln -s ${GITHUB_WORKSPACE} /ros2_ws/src/ros2_yolos_cpp
+          ln -s ${GITHUB_WORKSPACE} /ros2_ws/src/ros2_yolos_cpp_trt
           cd /ros2_ws
           source /opt/ros/humble/setup.bash
-          colcon build --packages-select ros2_yolos_cpp --cmake-args -DCMAKE_BUILD_TYPE=Release
+          colcon build --packages-select ros2_yolos_cpp_trt --cmake-args -DCMAKE_BUILD_TYPE=Release
 
       - name: Run ${{ matrix.task.name }} integration tests
         working-directory: /ros2_ws
@@ -212,7 +210,7 @@ jobs:
           echo "Running test with model: ${${{ matrix.task.model_env }}}"
           
           # Run the specific integration test
-          colcon test --packages-select ros2_yolos_cpp \
+          colcon test --packages-select ros2_yolos_cpp_trt \
             --ctest-args -R "test_integration_${{ matrix.task.name }}" \
             --event-handlers console_direct+
 

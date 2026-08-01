@@ -1,10 +1,10 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#include "ros2_yolos_cpp/conversion/pose_converter.hpp"
+#include "ros2_yolos_cpp_trt/conversion/pose_converter.hpp"
 #include <vision_msgs/msg/object_hypothesis_with_pose.hpp>
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 namespace conversion {
 
 vision_msgs::msg::Detection2DArray toDetection2DArray(
@@ -58,4 +58,4 @@ vision_msgs::msg::Detection2DArray toDetection2DArray(
 }
 
 }  // namespace conversion
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt

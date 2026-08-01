@@ -1,22 +1,22 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#ifndef ROS2_YOLOS_CPP__ADAPTERS__DETECTOR_ADAPTER_HPP_
-#define ROS2_YOLOS_CPP__ADAPTERS__DETECTOR_ADAPTER_HPP_
+#ifndef ROS2_YOLOS_CPP_TRT__ADAPTERS__DETECTOR_ADAPTER_HPP_
+#define ROS2_YOLOS_CPP_TRT__ADAPTERS__DETECTOR_ADAPTER_HPP_
 
 #include <memory>
 #include <string>
 #include <vector>
 
-#include "ros2_yolos_cpp/adapters/yolos_adapter_base.hpp"
+#include "ros2_yolos_cpp_trt/adapters/yolos_adapter_base.hpp"
 
 // Forward declaration - actual YOLOs-CPP include only in .cpp
 namespace yolos { namespace det { class YOLODetector; } }
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
 /// @brief Concrete detection adapter wrapping yolos::det::YOLODetector
-class ROS2_YOLOS_CPP_PUBLIC DetectorAdapter : public IDetectorAdapter {
+class ROS2_YOLOS_CPP_TRT_PUBLIC DetectorAdapter : public IDetectorAdapter {
 public:
   DetectorAdapter();
   ~DetectorAdapter() override;
@@ -46,6 +46,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt
 
-#endif  // ROS2_YOLOS_CPP__ADAPTERS__DETECTOR_ADAPTER_HPP_
+#endif  // ROS2_YOLOS_CPP_TRT__ADAPTERS__DETECTOR_ADAPTER_HPP_

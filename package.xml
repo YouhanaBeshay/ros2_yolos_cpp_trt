@@ -1,7 +1,7 @@
 <?xml version="1.0"?>
 <?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>ros2_yolos_cpp</name>
+  <name>ros2_yolos_cpp_trt</name>
   <version>1.0.0</version>
   <description>
     Production-grade ROS 2 wrapper for YOLOs-CPP inference library.
@@ -12,7 +12,7 @@
   <license>AGPL-3.0</license>
   
   <url type="website">https://github.com/Geekgineer/YOLOs-CPP</url>
-  <url type="repository">https://github.com/Geekgineer/ros2_yolos_cpp</url>
+  <url type="repository">https://github.com/Geekgineer/ros2_yolos_cpp_trt</url>
   
   <author email="abdalrahman.m5959@gmail.com">YOLOs-CPP Team</author>
 

@@ -9,10 +9,10 @@
 #include <rclcpp_lifecycle/lifecycle_node.hpp>
 #include <lifecycle_msgs/msg/state.hpp>
 
-#include "ros2_yolos_cpp/adapters/obb_adapter.hpp"
-#include "ros2_yolos_cpp/nodes/obb_node.hpp"
+#include "ros2_yolos_cpp_trt/adapters/obb_adapter.hpp"
+#include "ros2_yolos_cpp_trt/nodes/obb_node.hpp"
 
-namespace ros2_yolos_cpp::test {
+namespace ros2_yolos_cpp_trt::test {
 
 class OBBTest : public ::testing::Test {
 protected:
@@ -76,4 +76,4 @@ TEST_F(OBBTest, NodeLifecycleConfiguration) {
   rclcpp::shutdown();
 }
 
-} // namespace ros2_yolos_cpp::test
+} // namespace ros2_yolos_cpp_trt::test

@@ -3,9 +3,9 @@
 
 #include <gtest/gtest.h>
 
-#include "ros2_yolos_cpp/conversion/detection_converter.hpp"
+#include "ros2_yolos_cpp_trt/conversion/detection_converter.hpp"
 
-namespace ros2_yolos_cpp::conversion {
+namespace ros2_yolos_cpp_trt::conversion {
 
 class DetectionConverterTest : public ::testing::Test {
 protected:
@@ -93,4 +93,4 @@ TEST_F(DetectionConverterTest, CoordinateIntegrity) {
   EXPECT_DOUBLE_EQ(msg.bbox.center.position.y, 50.0);
 }
 
-}  // namespace ros2_yolos_cpp::conversion
+}  // namespace ros2_yolos_cpp_trt::conversion

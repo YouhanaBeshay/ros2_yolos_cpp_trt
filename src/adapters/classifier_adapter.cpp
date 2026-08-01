@@ -1,11 +1,11 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#include "ros2_yolos_cpp/adapters/classifier_adapter.hpp"
+#include "ros2_yolos_cpp_trt/adapters/classifier_adapter.hpp"
 #include "yolos/yolos.hpp"
 #include <iostream>
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
 class ClassifierAdapter::Impl {
 public:
@@ -21,10 +21,11 @@ ClassifierAdapter& ClassifierAdapter::operator=(ClassifierAdapter&&) noexcept = 
 
 bool ClassifierAdapter::initialize(const YolosConfig& config) {
   try {
-    impl_->classifier = std::make_unique<yolos::cls::YOLOClassifier>(
+    impl_->classifier = yolos::cls::createClassifier(
       config.model_path,
       config.labels_path,
-      config.use_gpu
+      yolos::YOLOVersion::Auto,
+      config.dla_core
     );
     impl_->class_names = impl_->classifier->getClassNames();
     impl_->initialized = true;
@@ -85,4 +86,4 @@ std::unique_ptr<IClassifierAdapter> createClassifierAdapter() {
   return std::make_unique<ClassifierAdapter>();
 }
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt

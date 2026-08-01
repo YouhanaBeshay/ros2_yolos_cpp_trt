@@ -5,7 +5,7 @@
 std_msgs/Header header
 
 # The oriented bounding box
-ros2_yolos_cpp/OrientedBoundingBox2D bbox
+ros2_yolos_cpp_trt/OrientedBoundingBox2D bbox
 
 # Class ID
 int32 class_id

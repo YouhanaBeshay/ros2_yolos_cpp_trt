@@ -1,19 +1,19 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#ifndef ROS2_YOLOS_CPP__NODES__SEGMENTOR_NODE_HPP_
-#define ROS2_YOLOS_CPP__NODES__SEGMENTOR_NODE_HPP_
+#ifndef ROS2_YOLOS_CPP_TRT__NODES__SEGMENTOR_NODE_HPP_
+#define ROS2_YOLOS_CPP_TRT__NODES__SEGMENTOR_NODE_HPP_
 
 #include <memory>
 #include <rclcpp_lifecycle/lifecycle_node.hpp>
 #include <sensor_msgs/msg/image.hpp>
 #include <vision_msgs/msg/detection2_d_array.hpp>
-#include "ros2_yolos_cpp/visibility_control.hpp"
-#include "ros2_yolos_cpp/adapters/segmentor_adapter.hpp"
+#include "ros2_yolos_cpp_trt/visibility_control.hpp"
+#include "ros2_yolos_cpp_trt/adapters/segmentor_adapter.hpp"
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
-class ROS2_YOLOS_CPP_PUBLIC YolosSegmentorNode : public rclcpp_lifecycle::LifecycleNode {
+class ROS2_YOLOS_CPP_TRT_PUBLIC YolosSegmentorNode : public rclcpp_lifecycle::LifecycleNode {
 public:
   explicit YolosSegmentorNode(const rclcpp::NodeOptions& options);
   using CallbackReturn = rclcpp_lifecycle::node_interfaces::LifecycleNodeInterface::CallbackReturn;
@@ -37,5 +37,5 @@ private:
   bool debug_;
 };
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt
 #endif

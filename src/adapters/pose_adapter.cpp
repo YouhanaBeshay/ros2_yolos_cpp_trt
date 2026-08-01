@@ -1,11 +1,11 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#include "ros2_yolos_cpp/adapters/pose_adapter.hpp"
+#include "ros2_yolos_cpp_trt/adapters/pose_adapter.hpp"
 #include "yolos/yolos.hpp"
 #include <iostream>
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
 class PoseAdapter::Impl {
 public:
@@ -24,7 +24,7 @@ bool PoseAdapter::initialize(const YolosConfig& config) {
     impl_->detector = std::make_unique<yolos::pose::YOLOPoseDetector>(
       config.model_path,
       config.labels_path,
-      config.use_gpu
+      config.dla_core
     );
     impl_->class_names = {"person"};  // Pose detection typically for person class
     impl_->initialized = true;
@@ -123,4 +123,4 @@ std::unique_ptr<IPoseAdapter> createPoseAdapter() {
   return std::make_unique<PoseAdapter>();
 }
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt

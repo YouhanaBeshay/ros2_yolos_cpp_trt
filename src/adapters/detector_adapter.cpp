@@ -1,7 +1,7 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#include "ros2_yolos_cpp/adapters/detector_adapter.hpp"
+#include "ros2_yolos_cpp_trt/adapters/detector_adapter.hpp"
 
 // YOLOs-CPP includes - ONLY in implementation file
 #include "yolos/yolos.hpp"
@@ -9,7 +9,7 @@
 #include <stdexcept>
 #include <iostream>
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
 // =============================================================================
 // PIMPL Implementation
@@ -51,7 +51,7 @@ bool DetectorAdapter::initialize(const YolosConfig& config) {
       config.model_path,
       config.labels_path,
       version,
-      config.use_gpu
+      config.dla_core
     );
 
     if (!impl_->detector) {
@@ -157,4 +157,4 @@ std::unique_ptr<IDetectorAdapter> createDetectorAdapter() {
   return std::make_unique<DetectorAdapter>();
 }
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt

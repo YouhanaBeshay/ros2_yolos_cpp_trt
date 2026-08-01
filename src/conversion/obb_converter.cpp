@@ -1,23 +1,23 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#include "ros2_yolos_cpp/conversion/obb_converter.hpp"
-#include "ros2_yolos_cpp/msg/obb_detection2_d.hpp"
-#include "ros2_yolos_cpp/msg/oriented_bounding_box2_d.hpp"
+#include "ros2_yolos_cpp_trt/conversion/obb_converter.hpp"
+#include "ros2_yolos_cpp_trt/msg/obb_detection2_d.hpp"
+#include "ros2_yolos_cpp_trt/msg/oriented_bounding_box2_d.hpp"
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 namespace conversion {
 
-ros2_yolos_cpp::msg::OBBDetection2DArray toOBBDetection2DArray(
+ros2_yolos_cpp_trt::msg::OBBDetection2DArray toOBBDetection2DArray(
   const std::vector<OBBResult>& detections,
   const std_msgs::msg::Header& header)
 {
-  ros2_yolos_cpp::msg::OBBDetection2DArray msg;
+  ros2_yolos_cpp_trt::msg::OBBDetection2DArray msg;
   msg.header = header;
   msg.detections.reserve(detections.size());
 
   for (const auto& det : detections) {
-    ros2_yolos_cpp::msg::OBBDetection2D obb_msg;
+    ros2_yolos_cpp_trt::msg::OBBDetection2D obb_msg;
     obb_msg.header = header;
     
     // Oriented bounding box
@@ -39,4 +39,4 @@ ros2_yolos_cpp::msg::OBBDetection2DArray toOBBDetection2DArray(
 }
 
 }  // namespace conversion
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt

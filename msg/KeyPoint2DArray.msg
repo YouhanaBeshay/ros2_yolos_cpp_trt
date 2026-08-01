@@ -5,7 +5,7 @@
 std_msgs/Header header
 
 # Array of keypoints (17 for COCO format)
-ros2_yolos_cpp/KeyPoint2D[] keypoints
+ros2_yolos_cpp_trt/KeyPoint2D[] keypoints
 
 # Bounding box of the detected person (optional)
 geometry_msgs/Point bounding_box_center

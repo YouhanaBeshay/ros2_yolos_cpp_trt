@@ -9,10 +9,10 @@
 #include <rclcpp_lifecycle/lifecycle_node.hpp>
 #include <lifecycle_msgs/msg/state.hpp>
 
-#include "ros2_yolos_cpp/adapters/pose_adapter.hpp"
-#include "ros2_yolos_cpp/nodes/pose_node.hpp"
+#include "ros2_yolos_cpp_trt/adapters/pose_adapter.hpp"
+#include "ros2_yolos_cpp_trt/nodes/pose_node.hpp"
 
-namespace ros2_yolos_cpp::test {
+namespace ros2_yolos_cpp_trt::test {
 
 class PoseTest : public ::testing::Test {
 protected:
@@ -71,4 +71,4 @@ TEST_F(PoseTest, NodeLifecycleConfiguration) {
   rclcpp::shutdown();
 }
 
-} // namespace ros2_yolos_cpp::test
+} // namespace ros2_yolos_cpp_trt::test

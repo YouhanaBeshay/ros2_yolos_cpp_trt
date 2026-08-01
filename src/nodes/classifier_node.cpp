@@ -1,22 +1,22 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#include "ros2_yolos_cpp/nodes/classifier_node.hpp"
-#include "ros2_yolos_cpp/conversion/classification_converter.hpp"
+#include "ros2_yolos_cpp_trt/nodes/classifier_node.hpp"
+#include "ros2_yolos_cpp_trt/conversion/classification_converter.hpp"
 #if __has_include(<cv_bridge/cv_bridge.hpp>)
 #include <cv_bridge/cv_bridge.hpp>
 #else
 #include <cv_bridge/cv_bridge.h>
 #endif
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
 YolosClassifierNode::YolosClassifierNode(const rclcpp::NodeOptions& o) : rclcpp_lifecycle::LifecycleNode("yolos_classifier", o) { declareParameters(); }
 
 void YolosClassifierNode::declareParameters() {
   declare_parameter("model_path", rclcpp::PARAMETER_STRING);
   declare_parameter("labels_path", rclcpp::PARAMETER_STRING);
-  declare_parameter("use_gpu", false);
+  declare_parameter("dla_core", 0);
   declare_parameter("publish_debug_image", false);
 }
 
@@ -24,7 +24,7 @@ YolosConfig YolosClassifierNode::loadConfig() {
   YolosConfig c;
   c.model_path = get_parameter("model_path").as_string();
   c.labels_path = get_parameter("labels_path").as_string();
-  c.use_gpu = get_parameter("use_gpu").as_bool();
+  c.dla_core = get_parameter("dla_core").as_int();
   debug_ = get_parameter("publish_debug_image").as_bool();
   return c;
 }
@@ -71,7 +71,7 @@ void YolosClassifierNode::imageCallback(const sensor_msgs::msg::Image::ConstShar
   } catch (const std::exception& e) { RCLCPP_WARN_THROTTLE(get_logger(), *get_clock(), 1000, "%s", e.what()); }
 }
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt
 
 #include <rclcpp_components/register_node_macro.hpp>
-RCLCPP_COMPONENTS_REGISTER_NODE(ros2_yolos_cpp::YolosClassifierNode)
+RCLCPP_COMPONENTS_REGISTER_NODE(ros2_yolos_cpp_trt::YolosClassifierNode)

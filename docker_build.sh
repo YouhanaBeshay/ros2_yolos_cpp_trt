@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build ros2_yolos_cpp in a ROS 2 Humble Docker container
+# Build ros2_yolos_cpp_trt in a ROS 2 Humble Docker container
 # Usage: ./docker_build.sh [humble|jazzy]
 
 set -e
@@ -9,7 +9,7 @@ IMAGE="ros:${ROS_DISTRO}-ros-base"
 WORKSPACE_DIR="$(cd "$(dirname "$0")" && pwd)"
 
 echo "=========================================="
-echo "Building ros2_yolos_cpp in Docker"
+echo "Building ros2_yolos_cpp_trt in Docker"
 echo "ROS Distro: ${ROS_DISTRO}"
 echo "Workspace: ${WORKSPACE_DIR}"
 echo "=========================================="
@@ -19,7 +19,7 @@ docker pull ${IMAGE}
 
 # Run build in container
 docker run --rm -it \
-    -v "${WORKSPACE_DIR}:/ros2_ws/src/ros2_yolos_cpp:rw" \
+    -v "${WORKSPACE_DIR}:/ros2_ws/src/ros2_yolos_cpp_trt:rw" \
     -w /ros2_ws \
     ${IMAGE} \
     /bin/bash -c "
@@ -41,7 +41,7 @@ docker run --rm -it \
         source /opt/ros/${ROS_DISTRO}/setup.bash
 
         echo '>>> Building with colcon...'
-        colcon build --packages-select ros2_yolos_cpp \
+        colcon build --packages-select ros2_yolos_cpp_trt \
             --cmake-args -DCMAKE_BUILD_TYPE=Release \
             --event-handlers console_direct+
 

@@ -9,10 +9,10 @@
 #include <rclcpp_lifecycle/lifecycle_node.hpp>
 #include <lifecycle_msgs/msg/state.hpp>
 
-#include "ros2_yolos_cpp/adapters/segmentor_adapter.hpp"
-#include "ros2_yolos_cpp/nodes/segmentor_node.hpp"
+#include "ros2_yolos_cpp_trt/adapters/segmentor_adapter.hpp"
+#include "ros2_yolos_cpp_trt/nodes/segmentor_node.hpp"
 
-namespace ros2_yolos_cpp::test {
+namespace ros2_yolos_cpp_trt::test {
 
 class SegmentorTest : public ::testing::Test {
 protected:
@@ -98,4 +98,4 @@ TEST_F(SegmentorTest, NodeLifecycleConfiguration) {
   rclcpp::shutdown();
 }
 
-} // namespace ros2_yolos_cpp::test
+} // namespace ros2_yolos_cpp_trt::test

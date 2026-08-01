@@ -1,8 +1,8 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#ifndef ROS2_YOLOS_CPP__NODES__DETECTOR_NODE_HPP_
-#define ROS2_YOLOS_CPP__NODES__DETECTOR_NODE_HPP_
+#ifndef ROS2_YOLOS_CPP_TRT__NODES__DETECTOR_NODE_HPP_
+#define ROS2_YOLOS_CPP_TRT__NODES__DETECTOR_NODE_HPP_
 
 #include <memory>
 #include <string>
@@ -13,12 +13,12 @@
 #include <vision_msgs/msg/detection2_d_array.hpp>
 #include <std_msgs/msg/float64_multi_array.hpp>
 
-#include "ros2_yolos_cpp/visibility_control.hpp"
-#include "ros2_yolos_cpp/adapters/detector_adapter.hpp"
+#include "ros2_yolos_cpp_trt/visibility_control.hpp"
+#include "ros2_yolos_cpp_trt/adapters/detector_adapter.hpp"
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
-class ROS2_YOLOS_CPP_PUBLIC YolosDetectorNode : public rclcpp_lifecycle::LifecycleNode {
+class ROS2_YOLOS_CPP_TRT_PUBLIC YolosDetectorNode : public rclcpp_lifecycle::LifecycleNode {
 public:
   explicit YolosDetectorNode(const rclcpp::NodeOptions& options);
   ~YolosDetectorNode() override = default;
@@ -45,10 +45,11 @@ private:
   rclcpp_lifecycle::LifecyclePublisher<std_msgs::msg::Float64MultiArray>::SharedPtr timing_pub_;
 
   std::string model_path_, labels_path_, yolo_version_;
-  bool use_gpu_, publish_debug_image_, publish_timing_;
+  int dla_core_{0};
+  bool publish_debug_image_, publish_timing_;
   float conf_threshold_, nms_threshold_;
 };
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt
 
-#endif  // ROS2_YOLOS_CPP__NODES__DETECTOR_NODE_HPP_
+#endif  // ROS2_YOLOS_CPP_TRT__NODES__DETECTOR_NODE_HPP_

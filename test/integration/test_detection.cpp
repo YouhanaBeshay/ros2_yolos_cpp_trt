@@ -9,10 +9,10 @@
 #include <rclcpp_lifecycle/lifecycle_node.hpp>
 #include <lifecycle_msgs/msg/state.hpp>
 
-#include "ros2_yolos_cpp/adapters/detector_adapter.hpp"
-#include "ros2_yolos_cpp/nodes/detector_node.hpp"
+#include "ros2_yolos_cpp_trt/adapters/detector_adapter.hpp"
+#include "ros2_yolos_cpp_trt/nodes/detector_node.hpp"
 
-namespace ros2_yolos_cpp::test {
+namespace ros2_yolos_cpp_trt::test {
 
 class DetectorTest : public ::testing::Test {
 protected:
@@ -57,7 +57,7 @@ TEST_F(DetectorTest, AdapterInitialization) {
   YolosConfig config;
   config.model_path = model_path_;
   config.labels_path = labels_path_;
-  config.use_gpu = false;
+  config.dla_core = -1;
   
   ASSERT_TRUE(adapter->initialize(config));
   EXPECT_TRUE(adapter->isInitialized());
@@ -91,7 +91,7 @@ TEST_F(DetectorTest, NodeLifecycleConfiguration) {
   rclcpp::NodeOptions options;
   options.append_parameter_override("model_path", model_path_);
   options.append_parameter_override("labels_path", labels_path_);
-  options.append_parameter_override("use_gpu", false);
+  options.append_parameter_override("dla_core", -1);
   
   auto node = std::make_shared<YolosDetectorNode>(options);
   
@@ -110,4 +110,4 @@ TEST_F(DetectorTest, NodeLifecycleConfiguration) {
   rclcpp::shutdown();
 }
 
-} // namespace ros2_yolos_cpp::test
+} // namespace ros2_yolos_cpp_trt::test

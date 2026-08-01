@@ -1,8 +1,8 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#include "ros2_yolos_cpp/nodes/detector_node.hpp"
-#include "ros2_yolos_cpp/conversion/detection_converter.hpp"
+#include "ros2_yolos_cpp_trt/nodes/detector_node.hpp"
+#include "ros2_yolos_cpp_trt/conversion/detection_converter.hpp"
 #if __has_include(<cv_bridge/cv_bridge.hpp>)
 #include <cv_bridge/cv_bridge.hpp>
 #else
@@ -10,7 +10,7 @@
 #endif
 #include <chrono>
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
 YolosDetectorNode::YolosDetectorNode(const rclcpp::NodeOptions& options)
   : rclcpp_lifecycle::LifecycleNode("yolos_detector", options) {
@@ -21,7 +21,7 @@ YolosDetectorNode::YolosDetectorNode(const rclcpp::NodeOptions& options)
 void YolosDetectorNode::declareParameters() {
   declare_parameter("model_path", rclcpp::PARAMETER_STRING);
   declare_parameter("labels_path", rclcpp::PARAMETER_STRING);
-  declare_parameter("use_gpu", false);
+  declare_parameter("dla_core", 0);
   declare_parameter("conf_threshold", 0.4);
   declare_parameter("nms_threshold", 0.45);
   declare_parameter("yolo_version", "auto");
@@ -33,14 +33,14 @@ YolosConfig YolosDetectorNode::loadConfig() {
   YolosConfig config;
   config.model_path = get_parameter("model_path").as_string();
   config.labels_path = get_parameter("labels_path").as_string();
-  config.use_gpu = get_parameter("use_gpu").as_bool();
+  config.dla_core = get_parameter("dla_core").as_int();
   config.conf_threshold = static_cast<float>(get_parameter("conf_threshold").as_double());
   config.nms_threshold = static_cast<float>(get_parameter("nms_threshold").as_double());
   config.yolo_version = get_parameter("yolo_version").as_string();
   
   model_path_ = config.model_path;
   labels_path_ = config.labels_path;
-  use_gpu_ = config.use_gpu;
+  dla_core_ = config.dla_core;
   conf_threshold_ = config.conf_threshold;
   nms_threshold_ = config.nms_threshold;
   yolo_version_ = config.yolo_version;
@@ -140,7 +140,7 @@ void YolosDetectorNode::imageCallback(const sensor_msgs::msg::Image::ConstShared
   }
 }
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt
 
 #include <rclcpp_components/register_node_macro.hpp>
-RCLCPP_COMPONENTS_REGISTER_NODE(ros2_yolos_cpp::YolosDetectorNode)
+RCLCPP_COMPONENTS_REGISTER_NODE(ros2_yolos_cpp_trt::YolosDetectorNode)

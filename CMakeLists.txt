@@ -1,11 +1,12 @@
 # =============================================================================
-# ros2_yolos_cpp - ROS 2 Wrapper for YOLOs-CPP Inference Library
+# ros2_yolos_cpp_trt - ROS 2 Wrapper for YOLOs-CPP-TensorRT Inference Library
 # =============================================================================
 # Production-grade YOLO inference nodes with lifecycle management,
 # zero-copy composition, and adapter layer for loose coupling.
+# Inference backend: TensorRT (CUDA / DLA) on Jetson.
 # =============================================================================
-cmake_minimum_required(VERSION 3.16)
-project(ros2_yolos_cpp VERSION 1.0.0 LANGUAGES C CXX)
+cmake_minimum_required(VERSION 3.18)
+project(ros2_yolos_cpp_trt VERSION 1.0.0 LANGUAGES C CXX CUDA)
 
 # =============================================================================
 # C++ Standard
@@ -23,7 +24,6 @@ endif()
 # Build Options
 # =============================================================================
 option(BUILD_TESTING "Build tests" ON)
-option(ENABLE_GPU "Enable CUDA GPU support" OFF)
 
 # =============================================================================
 # Find ROS 2 Dependencies
@@ -48,142 +48,83 @@ find_package(OpenCV REQUIRED)
 message(STATUS "OpenCV version: ${OpenCV_VERSION}")
 
 # =============================================================================
-# ONNX Runtime - Find or Download
+# Platform Detection — Jetson vs x86
 # =============================================================================
-
-# Check if ONNX Runtime is already installed
-find_library(ONNXRUNTIME_LIB onnxruntime
-  PATHS
-    ${ONNXRUNTIME_DIR}/lib
-    /usr/local/lib
-    /opt/onnxruntime/lib
-    $ENV{ONNXRUNTIME_DIR}/lib
-)
-
-if(ONNXRUNTIME_LIB)
-  message(STATUS "Found ONNX Runtime: ${ONNXRUNTIME_LIB}")
-  # Find include directory
-  find_path(ONNXRUNTIME_INCLUDE_DIR onnxruntime_cxx_api.h
-    PATHS
-      ${ONNXRUNTIME_DIR}/include
-      /usr/local/include/onnxruntime
-      /opt/onnxruntime/include
-      $ENV{ONNXRUNTIME_DIR}/include
-  )
-  if(NOT ONNXRUNTIME_INCLUDE_DIR)
-    message(FATAL_ERROR "ONNX Runtime headers not found")
+set(IS_JETSON OFF)
+if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
+  if(EXISTS "/etc/nv_tegra_release" OR EXISTS "/usr/lib/aarch64-linux-gnu/tegra")
+    set(IS_JETSON ON)
+    message(STATUS "Platform: NVIDIA Jetson (aarch64)")
+  else()
+    message(STATUS "Platform: aarch64 (non-Jetson)")
   endif()
 else()
-  # Download ONNX Runtime manually (CMake 3.22 compatible)
-  set(ONNXRUNTIME_VERSION "1.20.1")
-  set(ONNXRUNTIME_DOWNLOAD_DIR "${CMAKE_BINARY_DIR}/onnxruntime-download")
-  set(ONNXRUNTIME_EXTRACT_DIR "${CMAKE_BINARY_DIR}/onnxruntime")
-  
-  if(CMAKE_SYSTEM_PROCESSOR MATCHES "aarch64")
-    set(ONNXRUNTIME_ARCHIVE "onnxruntime-linux-aarch64-${ONNXRUNTIME_VERSION}.tgz")
+  message(STATUS "Platform: ${CMAKE_SYSTEM_PROCESSOR}")
+endif()
+
+# =============================================================================
+# CUDA
+# =============================================================================
+find_package(CUDAToolkit REQUIRED)
+message(STATUS "CUDA Toolkit: ${CUDAToolkit_VERSION}")
+
+# Set SM architectures
+if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
+  if(IS_JETSON)
+    set(CMAKE_CUDA_ARCHITECTURES "87")   # Jetson Orin (NX / Nano / AGX) = sm_87
   else()
-    if(ENABLE_GPU)
-      set(ONNXRUNTIME_ARCHIVE "onnxruntime-linux-x64-gpu-${ONNXRUNTIME_VERSION}.tgz")
-    else()
-      set(ONNXRUNTIME_ARCHIVE "onnxruntime-linux-x64-${ONNXRUNTIME_VERSION}.tgz")
-    endif()
+    set(CMAKE_CUDA_ARCHITECTURES "86")   # x86 dev machine (RTX 30-series = sm_86)
   endif()
-  
-  set(ONNXRUNTIME_ARCHIVE_PATH "${ONNXRUNTIME_DOWNLOAD_DIR}/${ONNXRUNTIME_ARCHIVE}")
-  set(ONNXRUNTIME_URL "https://github.com/microsoft/onnxruntime/releases/download/v${ONNXRUNTIME_VERSION}/${ONNXRUNTIME_ARCHIVE}")
-  
-  if(NOT EXISTS "${ONNXRUNTIME_EXTRACT_DIR}/lib/libonnxruntime.so")
-    message(STATUS "Downloading ONNX Runtime from: ${ONNXRUNTIME_URL}")
-    
-    file(MAKE_DIRECTORY ${ONNXRUNTIME_DOWNLOAD_DIR})
-    file(DOWNLOAD
-      "${ONNXRUNTIME_URL}"
-      "${ONNXRUNTIME_ARCHIVE_PATH}"
-      SHOW_PROGRESS
-      STATUS DOWNLOAD_STATUS
-    )
-    list(GET DOWNLOAD_STATUS 0 STATUS_CODE)
-    if(NOT STATUS_CODE EQUAL 0)
-      message(FATAL_ERROR "Failed to download ONNX Runtime: ${DOWNLOAD_STATUS}")
-    endif()
-    
-    message(STATUS "Extracting ONNX Runtime...")
-    file(MAKE_DIRECTORY ${ONNXRUNTIME_EXTRACT_DIR})
-    execute_process(
-      COMMAND ${CMAKE_COMMAND} -E tar xzf "${ONNXRUNTIME_ARCHIVE_PATH}"
-      WORKING_DIRECTORY "${ONNXRUNTIME_DOWNLOAD_DIR}"
-      RESULT_VARIABLE EXTRACT_RESULT
-    )
-    if(NOT EXTRACT_RESULT EQUAL 0)
-      message(FATAL_ERROR "Failed to extract ONNX Runtime")
-    endif()
-    
-    # Move contents to extract dir (strip top-level folder)
-    file(GLOB ONNX_CONTENTS "${ONNXRUNTIME_DOWNLOAD_DIR}/onnxruntime-*/*")
-    foreach(item ${ONNX_CONTENTS})
-      get_filename_component(item_name "${item}" NAME)
-      file(RENAME "${item}" "${ONNXRUNTIME_EXTRACT_DIR}/${item_name}")
-    endforeach()
-  endif()
-  
-  set(ONNXRUNTIME_INCLUDE_DIR "${ONNXRUNTIME_EXTRACT_DIR}/include")
-  set(ONNXRUNTIME_LIB "${ONNXRUNTIME_EXTRACT_DIR}/lib/libonnxruntime.so")
 endif()
-
-message(STATUS "ONNX Runtime include: ${ONNXRUNTIME_INCLUDE_DIR}")
-message(STATUS "ONNX Runtime lib: ${ONNXRUNTIME_LIB}")
+message(STATUS "CUDA architectures: ${CMAKE_CUDA_ARCHITECTURES}")
 
 # =============================================================================
-# YOLOs-CPP Library - Download at Configuration Time
+# TensorRT - Find System Installation
 # =============================================================================
-set(YOLOS_CPP_VERSION "master")
-set(YOLOS_CPP_DIR "${CMAKE_BINARY_DIR}/YOLOs-CPP")
-set(YOLOS_CPP_URL "https://github.com/Geekgineer/YOLOs-CPP/archive/refs/heads/${YOLOS_CPP_VERSION}.tar.gz")
-
-if(NOT EXISTS "${YOLOS_CPP_DIR}/include/yolos/yolos.hpp")
-  message(STATUS "Downloading YOLOs-CPP from: ${YOLOS_CPP_URL}")
-  
-  file(DOWNLOAD
-    "${YOLOS_CPP_URL}"
-    "${CMAKE_BINARY_DIR}/yolos_cpp.tar.gz"
-    SHOW_PROGRESS
-    STATUS DOWNLOAD_STATUS
+if(NOT DEFINED TENSORRT_DIR)
+  set(TENSORRT_SEARCH_PATHS
+    "/usr/lib/aarch64-linux-gnu"          # Jetson (JetPack)
+    "/usr/lib/x86_64-linux-gnu"           # Ubuntu x86 system install
+    "/usr/local/tensorrt"                 # Manual install
+    "$ENV{TENSORRT_DIR}"                  # Environment variable
+    "${CMAKE_SOURCE_DIR}/TensorRT"        # Local copy
   )
-  
-  list(GET DOWNLOAD_STATUS 0 STATUS_CODE)
-  if(NOT STATUS_CODE EQUAL 0)
-    message(FATAL_ERROR "Failed to download YOLOs-CPP: ${DOWNLOAD_STATUS}")
-  endif()
-  
-  message(STATUS "Extracting YOLOs-CPP...")
-  execute_process(
-    COMMAND ${CMAKE_COMMAND} -E tar xzf "${CMAKE_BINARY_DIR}/yolos_cpp.tar.gz"
-    WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"
-    RESULT_VARIABLE EXTRACT_RESULT
-  )
-  
-  if(NOT EXTRACT_RESULT EQUAL 0)
-    message(FATAL_ERROR "Failed to extract YOLOs-CPP")
-  endif()
-  
-  # Find the extracted folder (can vary by branch, e.g. YOLOs-CPP-main or YOLOs-CPP-master)
-  file(GLOB EXTRACTED_DIRS "${CMAKE_BINARY_DIR}/YOLOs-CPP-*")
-  if(NOT EXTRACTED_DIRS)
-    message(FATAL_ERROR "Extraction failed: Could not find YOLOs-CPP-* directory in ${CMAKE_BINARY_DIR}")
-  endif()
-  
-  # Use the first match
-  list(GET EXTRACTED_DIRS 0 EXTRACTED_DIR)
-  
-  # Remove build dir if it exists from previous run
-  file(REMOVE_RECURSE "${YOLOS_CPP_DIR}")
-  
-  # Rename to standard build directory
-  file(RENAME "${EXTRACTED_DIR}" "${YOLOS_CPP_DIR}")
-  file(REMOVE "${CMAKE_BINARY_DIR}/yolos_cpp.tar.gz")
+  foreach(path ${TENSORRT_SEARCH_PATHS})
+    if(EXISTS "${path}/libnvinfer.so" OR EXISTS "${path}/lib/libnvinfer.so")
+      set(TENSORRT_DIR "${path}")
+      break()
+    endif()
+  endforeach()
 endif()
 
-message(STATUS "YOLOs-CPP Source: ${YOLOS_CPP_DIR}")
+find_path(TENSORRT_INCLUDE_DIR NvInfer.h
+  HINTS ${TENSORRT_DIR}/include /usr/include/x86_64-linux-gnu /usr/include/aarch64-linux-gnu /usr/include
+)
+
+find_library(NVINFER_LIB nvinfer
+  HINTS ${TENSORRT_DIR}/lib ${TENSORRT_DIR} /usr/lib/x86_64-linux-gnu /usr/lib/aarch64-linux-gnu
+)
+
+if(NOT NVINFER_LIB)
+  message(FATAL_ERROR
+    "TensorRT not found!\n"
+    "Install TensorRT or set TENSORRT_DIR:\n"
+    "  cmake .. -DTENSORRT_DIR=/path/to/tensorrt\n"
+    "On Jetson, TensorRT is pre-installed via JetPack.\n"
+    "On x86, download from: https://developer.nvidia.com/tensorrt"
+  )
+endif()
+
+message(STATUS "TensorRT include: ${TENSORRT_INCLUDE_DIR}")
+message(STATUS "TensorRT lib: ${NVINFER_LIB}")
+
+# =============================================================================
+# YOLOs-CPP-TensorRT (header-only + CUDA preprocessing)
+# =============================================================================
+# Same-author library (Geekgineer/YOLOs-CPP-TensorRT), integrated directly
+# under include/yolos/. Header-only, plus a single CUDA preprocessing kernel
+# compiled into an object library below.
+# =============================================================================
 
 # =============================================================================
 # Custom Messages (OBB Detection)
@@ -202,8 +143,25 @@ rosidl_generate_interfaces(${PROJECT_NAME}
 # =============================================================================
 include_directories(
   include
-  ${YOLOS_CPP_DIR}/include
-  ${ONNXRUNTIME_INCLUDE_DIR}
+  ${TENSORRT_INCLUDE_DIR}
+)
+
+# =============================================================================
+# CUDA Preprocessing Library (letterbox/BGR2RGB/normalize kernel)
+# =============================================================================
+add_library(cuda_preprocessing STATIC
+  ${CMAKE_CURRENT_SOURCE_DIR}/include/yolos/core/cuda_preprocessing.cu
+)
+target_include_directories(cuda_preprocessing PRIVATE
+  ${CMAKE_CURRENT_SOURCE_DIR}/include
+  ${TENSORRT_INCLUDE_DIR}
+)
+target_link_libraries(cuda_preprocessing PRIVATE
+  CUDA::cudart
+)
+set_target_properties(cuda_preprocessing PROPERTIES
+  CUDA_SEPARABLE_COMPILATION ON
+  POSITION_INDEPENDENT_CODE ON
 )
 
 # =============================================================================
@@ -236,8 +194,10 @@ target_include_directories(${PROJECT_NAME}_components PUBLIC
 )
 
 target_link_libraries(${PROJECT_NAME}_components
-  ${ONNXRUNTIME_LIB}
+  ${NVINFER_LIB}
   ${OpenCV_LIBS}
+  CUDA::cudart
+  cuda_preprocessing
 )
 
 ament_target_dependencies(${PROJECT_NAME}_components
@@ -261,38 +221,38 @@ target_link_libraries(${PROJECT_NAME}_components "${cpp_typesupport_target}")
 # Register Components
 # =============================================================================
 rclcpp_components_register_node(${PROJECT_NAME}_components
-  PLUGIN "ros2_yolos_cpp::YolosDetectorNode"
+  PLUGIN "ros2_yolos_cpp_trt::YolosDetectorNode"
   EXECUTABLE yolos_detector_node
 )
 
 rclcpp_components_register_node(${PROJECT_NAME}_components
-  PLUGIN "ros2_yolos_cpp::YolosSegmentorNode"
+  PLUGIN "ros2_yolos_cpp_trt::YolosSegmentorNode"
   EXECUTABLE yolos_segmentor_node
 )
 
 rclcpp_components_register_node(${PROJECT_NAME}_components
-  PLUGIN "ros2_yolos_cpp::YolosPoseNode"
+  PLUGIN "ros2_yolos_cpp_trt::YolosPoseNode"
   EXECUTABLE yolos_pose_node
 )
 
 rclcpp_components_register_node(${PROJECT_NAME}_components
-  PLUGIN "ros2_yolos_cpp::YolosOBBNode"
+  PLUGIN "ros2_yolos_cpp_trt::YolosOBBNode"
   EXECUTABLE yolos_obb_node
 )
 
 rclcpp_components_register_node(${PROJECT_NAME}_components
-  PLUGIN "ros2_yolos_cpp::YolosClassifierNode"
+  PLUGIN "ros2_yolos_cpp_trt::YolosClassifierNode"
   EXECUTABLE yolos_classifier_node
 )
 
 # =============================================================================
-# Set RPATH for ONNX Runtime
+# Set RPATH for TensorRT
 # =============================================================================
 if(UNIX AND NOT APPLE)
-  get_filename_component(ONNXRUNTIME_LIB_DIR ${ONNXRUNTIME_LIB} DIRECTORY)
+  get_filename_component(TENSORRT_LIB_DIR ${NVINFER_LIB} DIRECTORY)
   set_target_properties(${PROJECT_NAME}_components PROPERTIES
-    BUILD_RPATH "${ONNXRUNTIME_LIB_DIR}"
-    INSTALL_RPATH "${ONNXRUNTIME_LIB_DIR}"
+    BUILD_RPATH "${TENSORRT_LIB_DIR}"
+    INSTALL_RPATH "${TENSORRT_LIB_DIR}"
   )
 endif()
 
@@ -373,12 +333,14 @@ ament_package()
 # Summary
 # =============================================================================
 message(STATUS "")
-message(STATUS "=== ros2_yolos_cpp Configuration ===")
-message(STATUS "  Version:       ${PROJECT_VERSION}")
-message(STATUS "  Build Type:    ${CMAKE_BUILD_TYPE}")
-message(STATUS "  C++ Standard:  ${CMAKE_CXX_STANDARD}")
-message(STATUS "  OpenCV:        ${OpenCV_VERSION}")
-message(STATUS "  ONNX Runtime:  ${ONNXRUNTIME_LIB}")
-message(STATUS "  YOLOs-CPP:     ${YOLOS_CPP_DIR}")
-message(STATUS "  GPU Support:   ${ENABLE_GPU}")
+message(STATUS "=== ros2_yolos_cpp_trt Configuration ===")
+message(STATUS "  Version:           ${PROJECT_VERSION}")
+message(STATUS "  Build Type:        ${CMAKE_BUILD_TYPE}")
+message(STATUS "  C++ Standard:      ${CMAKE_CXX_STANDARD}")
+message(STATUS "  OpenCV:            ${OpenCV_VERSION}")
+message(STATUS "  CUDA Toolkit:      ${CUDAToolkit_VERSION}")
+message(STATUS "  CUDA Architectures: ${CMAKE_CUDA_ARCHITECTURES}")
+message(STATUS "  TensorRT:          ${NVINFER_LIB}")
+message(STATUS "  Jetson:            ${IS_JETSON}")
+message(STATUS "  YOLOs-TRT:         ${CMAKE_CURRENT_SOURCE_DIR}/include/yolos")
 message(STATUS "")

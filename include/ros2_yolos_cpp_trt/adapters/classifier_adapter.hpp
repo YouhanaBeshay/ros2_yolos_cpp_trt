@@ -1,16 +1,16 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#ifndef ROS2_YOLOS_CPP__ADAPTERS__CLASSIFIER_ADAPTER_HPP_
-#define ROS2_YOLOS_CPP__ADAPTERS__CLASSIFIER_ADAPTER_HPP_
+#ifndef ROS2_YOLOS_CPP_TRT__ADAPTERS__CLASSIFIER_ADAPTER_HPP_
+#define ROS2_YOLOS_CPP_TRT__ADAPTERS__CLASSIFIER_ADAPTER_HPP_
 
 #include <memory>
 #include <vector>
-#include "ros2_yolos_cpp/adapters/yolos_adapter_base.hpp"
+#include "ros2_yolos_cpp_trt/adapters/yolos_adapter_base.hpp"
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
-class ROS2_YOLOS_CPP_PUBLIC ClassifierAdapter : public IClassifierAdapter {
+class ROS2_YOLOS_CPP_TRT_PUBLIC ClassifierAdapter : public IClassifierAdapter {
 public:
   ClassifierAdapter();
   ~ClassifierAdapter() override;
@@ -33,6 +33,6 @@ private:
   std::unique_ptr<Impl> impl_;
 };
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt
 
-#endif  // ROS2_YOLOS_CPP__ADAPTERS__CLASSIFIER_ADAPTER_HPP_
+#endif  // ROS2_YOLOS_CPP_TRT__ADAPTERS__CLASSIFIER_ADAPTER_HPP_

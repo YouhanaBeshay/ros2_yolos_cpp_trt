@@ -1,15 +1,15 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#include "ros2_yolos_cpp/conversion/segmentation_converter.hpp"
-#include "ros2_yolos_cpp/conversion/detection_converter.hpp"
+#include "ros2_yolos_cpp_trt/conversion/segmentation_converter.hpp"
+#include "ros2_yolos_cpp_trt/conversion/detection_converter.hpp"
 #if __has_include(<cv_bridge/cv_bridge.hpp>)
 #include <cv_bridge/cv_bridge.hpp>
 #else
 #include <cv_bridge/cv_bridge.h>
 #endif
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 namespace conversion {
 
 vision_msgs::msg::Detection2DArray toDetection2DArray(
@@ -84,4 +84,4 @@ sensor_msgs::msg::Image toCombinedMaskImage(
 }
 
 }  // namespace conversion
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt

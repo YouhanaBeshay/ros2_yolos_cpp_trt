@@ -1,12 +1,12 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#include "ros2_yolos_cpp/adapters/segmentor_adapter.hpp"
+#include "ros2_yolos_cpp_trt/adapters/segmentor_adapter.hpp"
 #include "yolos/yolos.hpp"
 
 #include <iostream>
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
 class SegmentorAdapter::Impl {
 public:
@@ -25,7 +25,7 @@ bool SegmentorAdapter::initialize(const YolosConfig& config) {
     impl_->segmentor = std::make_unique<yolos::seg::YOLOSegDetector>(
       config.model_path,
       config.labels_path,
-      config.use_gpu
+      config.dla_core
     );
 
     impl_->class_names = impl_->segmentor->getClassNames();
@@ -111,4 +111,4 @@ std::unique_ptr<ISegmentorAdapter> createSegmentorAdapter() {
   return std::make_unique<SegmentorAdapter>();
 }
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt

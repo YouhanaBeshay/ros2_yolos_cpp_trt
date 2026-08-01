@@ -14,16 +14,16 @@ def generate_launch_description():
     # Declare launch arguments
     model_path_arg = DeclareLaunchArgument(
         'model_path',
-        description='Path to ONNX model file'
+        description='Path to TensorRT engine file (.engine / .trt)'
     )
     labels_path_arg = DeclareLaunchArgument(
         'labels_path',
         description='Path to class names file'
     )
-    use_gpu_arg = DeclareLaunchArgument(
-        'use_gpu',
-        default_value='false',
-        description='Enable GPU inference'
+    dla_core_arg = DeclareLaunchArgument(
+        'dla_core',
+        default_value='0',
+        description='DLA core index (-1 = GPU, 0/1 = DLA on Jetson)'
     )
     conf_threshold_arg = DeclareLaunchArgument(
         'conf_threshold',
@@ -49,13 +49,13 @@ def generate_launch_description():
         executable='component_container_mt',
         composable_node_descriptions=[
             ComposableNode(
-                package='ros2_yolos_cpp',
-                plugin='ros2_yolos_cpp::YolosDetectorNode',
+                package='ros2_yolos_cpp_trt',
+                plugin='ros2_yolos_cpp_trt::YolosDetectorNode',
                 name='yolos_detector',
                 parameters=[{
                     'model_path': LaunchConfiguration('model_path'),
                     'labels_path': LaunchConfiguration('labels_path'),
-                    'use_gpu': LaunchConfiguration('use_gpu'),
+                    'dla_core': LaunchConfiguration('dla_core'),
                     'conf_threshold': LaunchConfiguration('conf_threshold'),
                     'nms_threshold': 0.45,
                     'publish_debug_image': True,
@@ -73,7 +73,7 @@ def generate_launch_description():
     return LaunchDescription([
         model_path_arg,
         labels_path_arg,
-        use_gpu_arg,
+        dla_core_arg,
         conf_threshold_arg,
         image_topic_arg,
         camera_info_topic_arg,

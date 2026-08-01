@@ -1,12 +1,12 @@
-# Default parameters for ros2_yolos_cpp nodes
+# Default parameters for ros2_yolos_cpp_trt nodes
 # Override these via launch file arguments or parameter YAML
 
 /**:
   ros__parameters:
     # YOLO Model Configuration
-    model_path: ""              # Required: Path to ONNX model
+    model_path: ""              # Required: Path to TensorRT engine file (.engine / .trt)
     labels_path: ""             # Required: Path to class names file
-    use_gpu: false              # Enable CUDA acceleration
+    dla_core: 0                 # -1 = GPU, 0/1 = DLA core (Jetson; 0 = DLA default)
     yolo_version: "auto"        # auto, v7, v8, v10, v11, v26, nas
     
     # Detection Thresholds
@@ -23,7 +23,7 @@
 # Example override for specific node:
 # yolos_detector:
 #   ros__parameters:
-#     model_path: "/path/to/yolov8n.onnx"
+#     model_path: "/path/to/yolov8n.engine"
 #     labels_path: "/path/to/coco.names"
-#     use_gpu: true
+#     dla_core: -1              # use GPU instead of DLA
 #     conf_threshold: 0.5

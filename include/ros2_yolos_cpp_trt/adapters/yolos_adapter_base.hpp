@@ -1,8 +1,8 @@
 // Copyright 2024 YOLOs-CPP Team
 // SPDX-License-Identifier: AGPL-3.0
 
-#ifndef ROS2_YOLOS_CPP__ADAPTERS__YOLOS_ADAPTER_BASE_HPP_
-#define ROS2_YOLOS_CPP__ADAPTERS__YOLOS_ADAPTER_BASE_HPP_
+#ifndef ROS2_YOLOS_CPP_TRT__ADAPTERS__YOLOS_ADAPTER_BASE_HPP_
+#define ROS2_YOLOS_CPP_TRT__ADAPTERS__YOLOS_ADAPTER_BASE_HPP_
 
 // =============================================================================
 // Abstract Adapter Base Interfaces
@@ -18,9 +18,9 @@
 
 #include <opencv2/opencv.hpp>
 
-#include "ros2_yolos_cpp/visibility_control.hpp"
+#include "ros2_yolos_cpp_trt/visibility_control.hpp"
 
-namespace ros2_yolos_cpp {
+namespace ros2_yolos_cpp_trt {
 
 // =============================================================================
 // Configuration Structs (Library-agnostic)
@@ -30,7 +30,7 @@ namespace ros2_yolos_cpp {
 struct YolosConfig {
   std::string model_path;
   std::string labels_path;
-  bool use_gpu{false};
+  int dla_core{0};  // -1 = GPU, 0/1 = DLA core (Jetson only; 0 = DLA default)
   float conf_threshold{0.4f};
   float nms_threshold{0.45f};
   std::string yolo_version{"auto"};  // auto, v7, v8, v10, v11, v26, nas
@@ -113,7 +113,7 @@ struct ClassificationResult {
 // =============================================================================
 
 /// @brief Abstract base for all YOLO adapters
-class ROS2_YOLOS_CPP_PUBLIC IYolosAdapterBase {
+class ROS2_YOLOS_CPP_TRT_PUBLIC IYolosAdapterBase {
 public:
   virtual ~IYolosAdapterBase() = default;
 
@@ -132,7 +132,7 @@ public:
 };
 
 /// @brief Detection adapter interface
-class ROS2_YOLOS_CPP_PUBLIC IDetectorAdapter : public IYolosAdapterBase {
+class ROS2_YOLOS_CPP_TRT_PUBLIC IDetectorAdapter : public IYolosAdapterBase {
 public:
   virtual std::vector<DetectionResult> detect(
     const cv::Mat& image,
@@ -146,7 +146,7 @@ public:
 };
 
 /// @brief Segmentation adapter interface
-class ROS2_YOLOS_CPP_PUBLIC ISegmentorAdapter : public IYolosAdapterBase {
+class ROS2_YOLOS_CPP_TRT_PUBLIC ISegmentorAdapter : public IYolosAdapterBase {
 public:
   virtual std::vector<SegmentationResult> segment(
     const cv::Mat& image,
@@ -160,7 +160,7 @@ public:
 };
 
 /// @brief Pose estimation adapter interface
-class ROS2_YOLOS_CPP_PUBLIC IPoseAdapter : public IYolosAdapterBase {
+class ROS2_YOLOS_CPP_TRT_PUBLIC IPoseAdapter : public IYolosAdapterBase {
 public:
   virtual std::vector<PoseResult> detect(
     const cv::Mat& image,
@@ -175,7 +175,7 @@ public:
 };
 
 /// @brief OBB detection adapter interface
-class ROS2_YOLOS_CPP_PUBLIC IOBBAdapter : public IYolosAdapterBase {
+class ROS2_YOLOS_CPP_TRT_PUBLIC IOBBAdapter : public IYolosAdapterBase {
 public:
   virtual std::vector<OBBResult> detect(
     const cv::Mat& image,
@@ -189,7 +189,7 @@ public:
 };
 
 /// @brief Classification adapter interface
-class ROS2_YOLOS_CPP_PUBLIC IClassifierAdapter : public IYolosAdapterBase {
+class ROS2_YOLOS_CPP_TRT_PUBLIC IClassifierAdapter : public IYolosAdapterBase {
 public:
   virtual ClassificationResult classify(const cv::Mat& image) = 0;
 
@@ -202,21 +202,21 @@ public:
 // Factory Functions
 // =============================================================================
 
-ROS2_YOLOS_CPP_PUBLIC
+ROS2_YOLOS_CPP_TRT_PUBLIC
 std::unique_ptr<IDetectorAdapter> createDetectorAdapter();
 
-ROS2_YOLOS_CPP_PUBLIC
+ROS2_YOLOS_CPP_TRT_PUBLIC
 std::unique_ptr<ISegmentorAdapter> createSegmentorAdapter();
 
-ROS2_YOLOS_CPP_PUBLIC
+ROS2_YOLOS_CPP_TRT_PUBLIC
 std::unique_ptr<IPoseAdapter> createPoseAdapter();
 
-ROS2_YOLOS_CPP_PUBLIC
+ROS2_YOLOS_CPP_TRT_PUBLIC
 std::unique_ptr<IOBBAdapter> createOBBAdapter();
 
-ROS2_YOLOS_CPP_PUBLIC
+ROS2_YOLOS_CPP_TRT_PUBLIC
 std::unique_ptr<IClassifierAdapter> createClassifierAdapter();
 
-}  // namespace ros2_yolos_cpp
+}  // namespace ros2_yolos_cpp_trt
 
-#endif  // ROS2_YOLOS_CPP__ADAPTERS__YOLOS_ADAPTER_BASE_HPP_
+#endif  // ROS2_YOLOS_CPP_TRT__ADAPTERS__YOLOS_ADAPTER_BASE_HPP_
