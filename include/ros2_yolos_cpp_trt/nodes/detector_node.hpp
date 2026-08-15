@@ -35,6 +35,7 @@ private:
   void imageCallback(const sensor_msgs::msg::Image::ConstSharedPtr& img_msg);
   void declareParameters();
   YolosConfig loadConfig();
+  bool shouldProcess(const rclcpp::Time& stamp);
 
   std::unique_ptr<IDetectorAdapter> detector_;
   rclcpp::CallbackGroup::SharedPtr inference_cb_group_;
@@ -48,6 +49,15 @@ private:
   int dla_core_{0};
   bool publish_debug_image_, publish_timing_;
   float conf_threshold_, nms_threshold_;
+
+  // Inference rate limiting. 0 = process every frame (default, previous behaviour).
+  // Deadline-based rather than a delta from the last accepted frame: a delta test
+  // quantises the output to source_rate/N (a 5 Hz source could only give 5/2.5/1.67 Hz),
+  // whereas advancing a deadline holds the requested average with at most one source
+  // period of jitter.
+  double max_inference_rate_{0.0};
+  rclcpp::Time next_inference_deadline_{0, 0, RCL_ROS_TIME};
+  bool has_inference_deadline_{false};
 };
 
 }  // namespace ros2_yolos_cpp_trt

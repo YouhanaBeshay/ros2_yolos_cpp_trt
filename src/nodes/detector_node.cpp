@@ -27,6 +27,7 @@ void YolosDetectorNode::declareParameters() {
   declare_parameter("yolo_version", "auto");
   declare_parameter("publish_debug_image", false);
   declare_parameter("publish_timing", false);
+  declare_parameter("max_inference_rate", 0.0);
 }
 
 YolosConfig YolosDetectorNode::loadConfig() {
@@ -46,6 +47,7 @@ YolosConfig YolosDetectorNode::loadConfig() {
   yolo_version_ = config.yolo_version;
   publish_debug_image_ = get_parameter("publish_debug_image").as_bool();
   publish_timing_ = get_parameter("publish_timing").as_bool();
+  max_inference_rate_ = get_parameter("max_inference_rate").as_double();
 
   return config;
 }
@@ -81,6 +83,8 @@ YolosDetectorNode::CallbackReturn YolosDetectorNode::on_activate(const rclcpp_li
   if (debug_pub_) debug_pub_->on_activate();
   if (timing_pub_) timing_pub_->on_activate();
 
+  has_inference_deadline_ = false;
+
   auto sub_options = rclcpp::SubscriptionOptions();
   sub_options.callback_group = inference_cb_group_;
   image_sub_ = create_subscription<sensor_msgs::msg::Image>(
@@ -88,12 +92,18 @@ YolosDetectorNode::CallbackReturn YolosDetectorNode::on_activate(const rclcpp_li
     std::bind(&YolosDetectorNode::imageCallback, this, std::placeholders::_1),
     sub_options);
 
-  RCLCPP_INFO(get_logger(), "Activated - listening on ~/image_raw");
+  if (max_inference_rate_ > 0.0) {
+    RCLCPP_INFO(get_logger(), "Activated - listening on ~/image_raw, inference limited to %.2f Hz",
+                max_inference_rate_);
+  } else {
+    RCLCPP_INFO(get_logger(), "Activated - listening on ~/image_raw, inference unthrottled");
+  }
   return CallbackReturn::SUCCESS;
 }
 
 YolosDetectorNode::CallbackReturn YolosDetectorNode::on_deactivate(const rclcpp_lifecycle::State&) {
   image_sub_.reset();
+  has_inference_deadline_ = false;
   det_pub_->on_deactivate();
   if (debug_pub_) debug_pub_->on_deactivate();
   if (timing_pub_) timing_pub_->on_deactivate();
@@ -110,8 +120,38 @@ YolosDetectorNode::CallbackReturn YolosDetectorNode::on_shutdown(const rclcpp_li
   return on_cleanup(s);
 }
 
+bool YolosDetectorNode::shouldProcess(const rclcpp::Time& stamp) {
+  if (max_inference_rate_ <= 0.0) return true;  // unthrottled
+
+  // Unstamped source: dropping on a stamp we cannot trust would be arbitrary, so let it through.
+  if (stamp.nanoseconds() == 0) return true;
+
+  if (!has_inference_deadline_) {
+    next_inference_deadline_ = stamp;
+    has_inference_deadline_ = true;
+  }
+
+  // Clock jumped backwards (bag loop, sim time reset): resynchronise instead of stalling
+  // until the old deadline is reached again. Integer arithmetic rather than
+  // (deadline - 1s) because rclcpp::Time throws on a negative result near epoch zero.
+  constexpr int64_t kResyncNs = 1000000000LL;
+  if (stamp.nanoseconds() + kResyncNs < next_inference_deadline_.nanoseconds()) {
+    next_inference_deadline_ = stamp;
+  }
+
+  if (stamp < next_inference_deadline_) return false;
+
+  const auto period = rclcpp::Duration::from_seconds(1.0 / max_inference_rate_);
+  next_inference_deadline_ = next_inference_deadline_ + period;
+  // After a stall, advancing by one period would fire a burst to "catch up". Rebase instead.
+  if (next_inference_deadline_ < stamp) next_inference_deadline_ = stamp + period;
+  return true;
+}
+
 void YolosDetectorNode::imageCallback(const sensor_msgs::msg::Image::ConstSharedPtr& msg) {
   if (!detector_ || !detector_->isInitialized()) return;
+  // Before toCvShare: dropped frames must not pay for the colour conversion.
+  if (!shouldProcess(rclcpp::Time(msg->header.stamp))) return;
   auto t_start = std::chrono::high_resolution_clock::now();
   try {
     auto cv_ptr = cv_bridge::toCvShare(msg, sensor_msgs::image_encodings::BGR8);
